@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-python scripts/Training_DeepSNiF_script.py --train_set_name 'training_set_141Pr.npz' 
-                                           --weights_name 'weights_141Pr-CD38.hdf5' 
-                                           --train_epoches '200' 
+python scripts/Training_DeepSNiF_script.py --train_set_name 'training_set_141Pr.npz'
+                                           --weights_name 'weights_141Pr-CD38.weights.h5'
+                                           --train_epoches '200'
                                            --train_batch_size '128'
                                            --val_set_percent '0.15'
                                            --train_initial_lr '1e-3' 
@@ -12,39 +12,21 @@ python scripts/Training_DeepSNiF_script.py --train_set_name 'training_set_141Pr.
 
 """
 
+import argparse
+import os
+import random
+import numpy as np
+import tensorflow as tf
+
 from IMC_Denoise.IMC_Denoise_main.DeepSNiF import DeepSNiF
 from IMC_Denoise.DeepSNiF_utils.DeepSNiF_DataGenerator import load_training_patches
-import argparse
 
-seed_value= 1
 
-# 1. Set the `PYTHONHASHSEED` environment variable at a fixed value
-import os
-os.environ['PYTHONHASHSEED']=str(seed_value)
-
-# 2. Set the `python` built-in pseudo-random generator at a fixed value
-import random
+seed_value = 1
+os.environ['PYTHONHASHSEED'] = str(seed_value)
 random.seed(seed_value)
-
-# 3. Set the `numpy` pseudo-random generator at a fixed value
-import numpy as np
 np.random.seed(seed_value)
-
-# 4. Set the `tensorflow` pseudo-random generator at a fixed value
-import tensorflow as tf
-# tf.random.set_seed(seed_value)
-# for later versions: 
-tf.compat.v1.set_random_seed(seed_value)
-
-# 5. Configure a new global `tensorflow` session
-from keras import backend as K
-# session_conf = tf.ConfigProto(intra_op_parallelism_threads=1, inter_op_parallelism_threads=1)
-# sess = tf.Session(graph=tf.get_default_graph(), config=session_conf)
-# K.set_session(sess)
-# for later versions:
-session_conf = tf.compat.v1.ConfigProto(intra_op_parallelism_threads=1, inter_op_parallelism_threads=1)
-sess = tf.compat.v1.Session(graph=tf.compat.v1.get_default_graph(), config=session_conf)
-tf.compat.v1.keras.backend.set_session(sess)
+tf.keras.utils.set_random_seed(seed_value)
 
 def str2bool(v):
     if isinstance(v, bool):
@@ -61,7 +43,7 @@ parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFo
 parser.add_argument("--train_set_name", help = "the pre-generated training set. npz format", type = str)
 parser.add_argument("--train_data_directory", help = "training data directory. If None, the \
                     training set will be loaded from the default directory", default = None, type = str)
-parser.add_argument("--weights_name", help = "trained network weights. hdf5 format", type = str)
+parser.add_argument("--weights_name", help = "trained network weights (.weights.h5)", type = str)
 parser.add_argument("--loss_name", help = "training and validation losses saved here, either .mat or .npz format. \
                     If not defined, the losses will not be saved.", default = None, type = str)
 parser.add_argument("--weights_save_directory", help = "location where 'weights_name' and 'loss_name' saved. If the \

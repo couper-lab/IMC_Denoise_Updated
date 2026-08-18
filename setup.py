@@ -1,23 +1,9 @@
-# -*- coding: utf-8 -*-
-"""
-Created on Mon Sep 27 22:34:57 2021
+"""Compatibility shim for tools that still invoke ``setup.py`` directly.
 
-@author: penglu
+Package metadata and dependencies are defined in ``pyproject.toml``.
 """
 
-from __future__ import absolute_import
-from setuptools import setup, find_packages
+from setuptools import setup
 
-setup(name='IMC_Denoise',
-      packages=find_packages(),
-      install_requires=[
-          "numpy",
-          "scipy==1.4.1",
-          "matplotlib==3.3.4",
-          "scikit-learn==0.24.2",
-          "tensorflow==2.6.0",
-          "keras==2.6.0",
-          "tifffile==2023.7.10",
-          "protobuf==3.20.3"
-        ]
-      )
+
+setup()

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-python scipts/Predict_DIMR_script.py --Raw_img_name 'D:\IMC analysis\Raw_IMC_dataset\H1527528\141Pr-CD38_Pr141.tiff' 
-                                     --Denoised_img_name 'D:\IMC analysis\Denoised_IMC_dataset\141Pr-CD38_Pr141.tiff' 
-                                     --n_neighbours '4' --n_iter '3' --slide_window_size '3' 
+python scripts/Predict_DIMR_script.py --Raw_img_name '/path/to/raw/141Pr-CD38_Pr141.tiff'
+                                      --Denoised_img_name '/path/to/denoised/141Pr-CD38_Pr141.tiff'
+                                      --n_neighbours '4' --n_iter '3' --slide_window_size '3'
 """
 
 import tifffile as tp
@@ -27,5 +27,5 @@ dimr = DIMR(n_neighbours = args.n_neighbours,
 Img_raw = tp.imread(args.Raw_img_name)
 Img_DIMR = dimr.perform_DIMR(Img_raw)
 
-tp.imsave(args.Denoised_img_name, Img_DIMR.astype('float32'))
+tp.imwrite(args.Denoised_img_name, Img_DIMR.astype('float32'))
 print('The denoised image has been saved!')

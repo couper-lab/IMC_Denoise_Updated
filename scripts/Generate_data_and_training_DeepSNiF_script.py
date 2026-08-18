@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-python scripts/Generate_data_and_training_DeepSNiF_script.py --channel_name '141Pr' 
-                                                            --weights_name 'weights_141Pr-CD38.hdf5'
+python scripts/Generate_data_and_training_DeepSNiF_script.py --channel_name '141Pr'
+                                                            --weights_name 'weights_141Pr-CD38.weights.h5'
                                                             --Raw_directory "Raw_IMC_for_training" 
                                                             --train_epoches '200' 
                                                             --train_batch_size '128'
@@ -43,7 +43,7 @@ parser.add_argument("--n_neighbours", help = "DIMR algorithm parameter", default
 parser.add_argument("--n_iter", help = "DIMR algorithm parameter", default = 3, type = int)
 parser.add_argument("--slide_window_size", help = "DIMR algorithm parameter", default = 3, type = int)
                     
-parser.add_argument("--weights_name", help = "trained network weights. hdf5 format", type = str)
+parser.add_argument("--weights_name", help = "trained network weights (.weights.h5)", type = str)
 parser.add_argument("--loss_name", help = "training and validation losses saved here, either .mat or .npz format. \
                     If not defined, the losses will not be saved.", default = None, type = str)
 parser.add_argument("--weights_save_directory", help = "location where 'weights_name' and 'loss_name' saved. If the \

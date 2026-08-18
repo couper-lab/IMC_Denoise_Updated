@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 
 import numpy as np
-from numpy import matlib as mb
 import math
 
 def KernelDensityEstimation(data, Bandwidth = 1, NumPoints = 100):
@@ -57,7 +56,7 @@ def dokernel(txi, ty, u, weight, cutoff, xi):
     
     if n*m <= blocksize:
         ftemp = np.ones(shape = (n, m))
-        z = np.divide(mb.repmat(np.transpose(txi), n, 1) - mb.repmat(ty, 1, m), u)
+        z = np.divide(np.transpose(txi) - ty, u)
         f = gaussian_kernel(z)
         ftemp = ftemp * f
         f = np.matmul(weight, ftemp)

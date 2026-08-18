@@ -66,7 +66,7 @@ def DeepSNiF_train(channel_name, n_neighbours = 4, n_iter = 3, window_size = 3, 
     This function is also set to work only with multi-channel .tiffs, but that can be edited in the DataGenerator call.
     '''
     # Generate a unique weights name for each channel
-    weights_name = f'IMC_Model_Channel_{channel_name}.hdf5'
+    weights_name = f'IMC_Model_Channel_{channel_name}.weights.h5'
     
     DataGenerator = DeepSNiF_DataGenerator(run_type = 'multi_channel_tiff', channel_name = channel_name, ratio_thresh = 0.8,
                                            patch_row_size = 64, patch_col_size = 64, row_step = 60, col_step = 60,

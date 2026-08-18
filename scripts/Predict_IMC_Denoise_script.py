@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-python scripts/Predict_IMC_Denoise_script.py --Raw_img_name 'D:\IMC analysis\Raw_IMC_dataset\H1527528\141Pr-CD38_Pr141.tiff' 
-                                             --Denoised_img_name 'D:\IMC analysis\Denoised_IMC_dataset\141Pr-CD38_Pr141.tiff' 
-                                             --weights_name "weights_141Pr-CD38.hdf5"   
-                                             --n_neighbours '4' --n_iter '3' --slide_window_size '3' 
+python scripts/Predict_IMC_Denoise_script.py --Raw_img_name '/path/to/raw/141Pr-CD38_Pr141.tiff'
+                                             --Denoised_img_name '/path/to/denoised/141Pr-CD38_Pr141.tiff'
+                                             --weights_name "weights_141Pr-CD38.weights.h5"
+                                             --n_neighbours '4' --n_iter '3' --slide_window_size '3'
                                              --network_size 'small'
 """
 
@@ -15,7 +15,7 @@ parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFo
 
 parser.add_argument("--Raw_img_name", help = "the raw IMC image. tiff format", type = str)
 parser.add_argument("--Denoised_img_name", help = "the denoised IMC image. tiff format", type = str)
-parser.add_argument("--weights_name", help = "trained network weights. hdf5 format", type = str)
+parser.add_argument("--weights_name", help = "trained network weights (.weights.h5, legacy .hdf5/.h5 accepted)", type = str)
 parser.add_argument("--weights_save_directory", help = "location where 'weights_name' saved. If the \
                     value is None, the files will be loaded from the default directory.", default = None, type = str)
 parser.add_argument("--n_neighbours", help = "DIMR algorithm parameter", default = 4, type = int)
@@ -34,5 +34,5 @@ deepsnif = DeepSNiF(network_size = args.network_size,
 Img_raw = tp.imread(args.Raw_img_name)
 Img_DIMR_DeepSNiF = deepsnif.perform_IMC_Denoise(Img_raw, n_neighbours = args.n_neighbours, n_iter = args.n_iter, window_size = args.slide_window_size)
 
-tp.imsave(args.Denoised_img_name, Img_DIMR_DeepSNiF.astype('float32'))
+tp.imwrite(args.Denoised_img_name, Img_DIMR_DeepSNiF.astype('float32'))
 print('The denoised image has been saved!')

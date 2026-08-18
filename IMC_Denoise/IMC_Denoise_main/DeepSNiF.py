@@ -17,9 +17,12 @@ from .DeepSNiF_model import DeepSNiF_net, DeepSNiF_net_small
 from .loss_functions import create_I_divergence, create_mse
 from ..DeepSNiF_utils.DeepSNiF_TrainGenerator import DeepSNiF_Training_DataGenerator, DeepSNiF_Validation_DataGenerator
 from ..Anscombe_transform.Anscombe_transform_functions import Anscombe_forward, Anscombe_inverse_exact_unbiased, Anscombe_inverse_direct
+from ..checkpoints import range_metadata_path, validate_weights_name
 
 import logging
 logger = logging.getLogger(__name__)
+
+SUPPORTED_LOSS_FUNCTIONS = ("I_divergence", "mse", "mse_relu")
 
 gpus = tf.config.list_physical_devices('GPU')
 if gpus:
@@ -29,7 +32,7 @@ if gpus:
             tf.config.experimental.set_memory_growth(gpu, True)
     except RuntimeError as e:
         # Memory growth must be set before GPUs have been initialized
-        print(e)
+        logger.warning("Could not enable TensorFlow GPU memory growth: %s", e)
 
 class LossHistory(Callback):
     def on_train_begin(self, logs=None):
@@ -71,7 +74,8 @@ class DeepSNiF():
             If "mse_relu", the framework will be Noise2Void with Anscombe transformation and Relu activation
             The default is "I_divergence".
         weights_name : string, optional
-            The file name of the saved weights. .keras format. The default is None.
+            The file name of the saved weights. New checkpoints use .weights.h5;
+            legacy .hdf5/.h5 checkpoints are accepted for loading only. The default is None.
         loss_name : string, optional
             The file name of the saved losses. .npz or .mat format. The default is None.
         weights_dir : string, optional
@@ -116,6 +120,10 @@ class DeepSNiF():
         self.truncated_max_rate = truncated_max_rate
         
         self.loss_function = loss_func
+        if self.loss_function not in SUPPORTED_LOSS_FUNCTIONS:
+            raise ValueError(
+                f"loss_func must be one of {SUPPORTED_LOSS_FUNCTIONS}; got {loss_func!r}"
+            )
         self.loss_name = loss_name
         
         if self.loss_function == "mse_relu":
@@ -127,17 +135,18 @@ class DeepSNiF():
         self.is_load_weights = is_load_weights
         
         if weights_dir is not None:
-            self.weights_dir = weights_dir
+            self.weights_dir = abspath(weights_dir)
         else:
             self.weights_dir = abspath('trained_weights')
-            if not exists(self.weights_dir):
-                os.makedirs(self.weights_dir)
-        
-        self.weights_name = weights_name
-        if self.weights_name is not None:
-            if not self.weights_name.endswith('.keras'):
-                logger.error('the weights file should end with .keras!')
-                return
+        if not self.is_load_weights:
+            os.makedirs(self.weights_dir, exist_ok=True)
+
+        self.weights_name = None
+        if weights_name is not None:
+            self.weights_name = validate_weights_name(
+                weights_name,
+                loading=self.is_load_weights,
+            )
             
         self.lambda_HF = lambda_HF
         if network_size == 'normal':
@@ -145,8 +154,7 @@ class DeepSNiF():
         elif network_size == 'small':
             self.network_used = DeepSNiF_net_small
         else:
-            logger.error('the network_size should be either normal or small!')
-            return
+            raise ValueError('network_size must be either "normal" or "small"')
         
         if is_load_weights:
             self.trained_model = self.load_model()
@@ -163,7 +171,6 @@ class DeepSNiF():
         elif self.loss_function == "mse": 
             network_name = 'N2V_'
         else:
-            self.loss_function == "I_divergence"
             network_name = 'DeepSNiF_'
             
         act_ = self.network_used(input_, network_name, loss_func = self.loss_function, trainable_label = True)
@@ -234,9 +241,15 @@ class DeepSNiF():
         change_lr = ReduceLROnPlateau(monitor = 'val_loss', factor = self.lr_decay_rate, patience = 20, min_lr = 0.0000005, verbose = 1)
         
         # Save the model weights after each epoch
-        if self.weights_name is not None: 
-            np.savez(join(self.weights_dir, self.weights_name.replace('.keras','_range_val.npz')), range_val = self.range_val)
-            checkpointer = ModelCheckpoint(filepath = join(self.weights_dir, self.weights_name), verbose = 1, save_best_only = False)
+        if self.weights_name is not None:
+            weights_path = join(self.weights_dir, self.weights_name)
+            np.savez(range_metadata_path(weights_path), range_val=self.range_val)
+            checkpointer = ModelCheckpoint(
+                filepath=weights_path,
+                verbose=1,
+                save_best_only=False,
+                save_weights_only=True,
+            )
             callback_list = [history, checkpointer, change_lr]
         else:
             callback_list = [history, change_lr]
@@ -279,29 +292,30 @@ class DeepSNiF():
 
         """
         if self.weights_name is None:
-            logger.error('When loading a model, a legal .keras file must be provided. Weights loaded failed!')
-            return
+            raise ValueError('weights_name is required when is_load_weights=True')
         
         # Build the DeepSNiF network structure
         model = self.buildModel((None, None, 1))
         
         # Load the trained weights
         load_weights_name = join(self.weights_dir, self.weights_name)
-        if exists(load_weights_name): 
+        if exists(load_weights_name):
             model.load_weights(load_weights_name)
             logger.info('Pre-trained model {} loaded successfully.'.format(load_weights_name))
         else:
-            logger.error('Pre-trained model loaded fail. Please check if the file {} exists.'.format(load_weights_name))
-            return
-           
-        load_range_name = join(self.weights_dir, self.weights_name.replace('.keras', '_range_val.npz'))
-        if exists(load_range_name): 
-            loaded_range_val = np.load(load_range_name)
-            self.range_val = loaded_range_val['range_val']
+            raise FileNotFoundError(
+                'Pre-trained weights were not found at {}'.format(load_weights_name)
+            )
+
+        load_range_name = range_metadata_path(load_weights_name)
+        if exists(load_range_name):
+            with np.load(load_range_name) as loaded_range_val:
+                self.range_val = loaded_range_val['range_val']
             logger.info('Pre-calculated range value file {} loaded successfully.'.format(load_range_name))
         else:
-            logger.error('Pre-calculated range value file loaded fail. Please check if the file {} exists.'.format(load_range_name))
-            return
+            raise FileNotFoundError(
+                'Pre-calculated normalization range was not found at {}'.format(load_range_name)
+            )
         
         return model
     

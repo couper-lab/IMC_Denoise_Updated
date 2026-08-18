@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "IMC-Denoise"
+dynamic = ["version"]
+description = "DIMR and DeepSNiF denoising for Imaging Mass Cytometry"
+readme = "README.md"
+requires-python = ">=3.10,<3.12"
+license = "LicenseRef-Washington-University-Research-Only"
+license-files = ["LICENSE"]
+dependencies = [
+  "numpy>=1.23.5,<2",
+  "scipy>=1.10,<1.12",
+  "scikit-learn>=1.2,<1.5",
+  "tensorflow==2.15.1",
+  "tifffile>=2023.7.10",
+]
+
+[project.optional-dependencies]
+examples = [
+  "jupyterlab>=4,<5",
+  "matplotlib>=3.7,<3.9",
+  "pandas>=2,<2.3",
+]
+test = [
+  "pytest>=7,<9",
+]
+
+[project.urls]
+Repository = "https://github.com/couper-lab/IMC_Denoise_Updated"
+Upstream = "https://github.com/PENGLU-WashU/IMC_Denoise"
+
+[tool.setuptools.dynamic]
+version = { attr = "IMC_Denoise.version.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["IMC_Denoise*"]
+
+[tool.setuptools.package-data]
+"IMC_Denoise.Anscombe_transform" = ["*.mat"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

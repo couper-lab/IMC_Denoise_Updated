@@ -1,9 +1,17 @@
-![GitHub repo size](https://img.shields.io/github/repo-size/PENGLU-WashU/IMC_Denoise)
-![GitHub release (latest by date)](https://img.shields.io/github/v/release/PENGLU-WashU/IMC_Denoise)
-![Python version](https://img.shields.io/badge/python-v3.6-blue)
+![GitHub repo size](https://img.shields.io/github/repo-size/couper-lab/IMC_Denoise_Updated)
+![Python version](https://img.shields.io/badge/python-3.10--3.11-blue)
+![TensorFlow version](https://img.shields.io/badge/TensorFlow-2.15.1-orange)
 ![Suggestions](https://img.shields.io/badge/suggestions-welcome-green)
 
 # IMC-Denoise: a content aware denoising pipeline to enhance Imaging Mass Cytometry
+
+> **Maintained compatibility fork.** This repository derives from
+> [PENGLU-WashU/IMC_Denoise](https://github.com/PENGLU-WashU/IMC_Denoise) and
+> preserves its DIMR and DeepSNiF scientific algorithms. This fork targets
+> Python 3.10, TensorFlow 2.15.1, and `tensorflow.keras` so that it can be used
+> in a reproducible SpatialBiologyToolkit TensorFlow imaging runtime. See
+> [MIGRATION.md](MIGRATION.md) for the precise differences, compatibility
+> boundaries, and validation status.
 
 <img src="images/github.png" alt="Logo" width="600" align = "right">
 
@@ -20,6 +28,7 @@ pipeline, IMC-Denoise, to restore IMC images. Specifically, we deploy **(i)** a 
 
 ## Contents
 
+- [Relationship to upstream IMC_Denoise](#relationship-to-upstream-imc_denoise)
 - [Directory structure of IMC_Denoise](#directory-structure-of-imc_denoise)
 - [Customize environment for IMC_Denoise](#customize-environment-for-imc_denoise)
   - [Our IMC_Denoise environment](#our-imc_denoise-environment)
@@ -34,8 +43,29 @@ pipeline, IMC-Denoise, to restore IMC images. Specifically, we deploy **(i)** a 
   - [Commonly used hyper-parameters of the algorithm](commonly-used-hyper-parameters-of-the-algorithm)
   - [IMC_Denoise tutorials with Jupyter Notebook](#imc_denoise-tutorials-with-jupyter-notebook)
   - [Implement IMC_Denoise with scripts](#implement-imc_denoise-with-scripts)
+- [Licence and redistribution](#licence-and-redistribution)
 - [Contact](#contact)
 - [References](#references)
+
+## Relationship to upstream IMC_Denoise
+
+The algorithms, network architecture, example data references, and scientific
+citation originate from the upstream
+[IMC_Denoise project](https://github.com/PENGLU-WashU/IMC_Denoise). The changes
+in this fork are runtime and maintenance changes rather than a scientific
+rewrite:
+
+- Python 3.10-3.11 and TensorFlow 2.15.1 are the supported runtime generation.
+- TensorFlow's bundled `tf.keras` API is used consistently; standalone Keras 3
+  is deliberately not required.
+- New DeepSNiF weight checkpoints use the unambiguous `.weights.h5` suffix.
+- Legacy `.hdf5` and `.h5` weight-only checkpoints remain loadable.
+- Modern package metadata, package-data handling, tests, and maintained
+  dependency ranges are provided.
+
+The upstream project has its own Keras 3 compatibility work. This fork follows
+a different, intentional compatibility target because TensorFlow 2.15.1 is
+also used by the planned shared SBT TensorFlow imaging environment.
 
 ## Directory structure of IMC_Denoise
 ```
@@ -68,54 +98,69 @@ IMC_Denoise
 
 ## Customize environment for IMC_Denoise
 ### Our IMC_Denoise environment
-- Windows 10 64bit
-- Python 3.6
-- Tensorflow 2.2.0
-- Keras 2.3.1
-- NVIDIA GPU + CUDA
-- Note that Linux also works with such configurations
+- Linux 64-bit (the primary HPC target)
+- Python 3.10 (Python 3.11 is also supported by the package metadata)
+- TensorFlow 2.15.1 with `tensorflow.keras`
+- NumPy 1.x, SciPy 1.10-1.11, and scikit-learn 1.2-1.4
+- NVIDIA GPU support through the TensorFlow `and-cuda` extra
 
 ### Installation
-- Create a virtual environment and install tensorflow-gpu and keras (we run all the codes in a Anaconda Powershell Prompt).
-```
-$ conda create -n 'IMC_Denoise' python=3.6
-$ conda activate IMC_Denoise (some systems recommend: source activate IMC_Denoise)
-$ conda install -c anaconda brotlipy
-$ pip install tensorflow==2.2.0 keras==2.3.1
-$ conda install -c anaconda cudnn=7.6.5 cudatoolkit=10.1.243
-$ pip install jupyter
-```
-- In case above commends do not work, please try:
-```
-$ conda create -n IMC_Denoise python=3.6 anaconda
-$ conda activate IMC_Denoise (some systems recommend: source activate IMC_Denoise)
-$ pip install tensorflow==2.2.0 keras==2.3.1
-$ conda install -c anaconda cudnn=7.6.5 cudatoolkit=10.1.243
-```
-- Download the source code and install the package in your folder.
-```
-$ git clone https://github.com/PENGLU-WashU/IMC_Denoise.git
-$ cd IMC_Denoise
-$ pip install -e .
-```
-### Encountering NaN loss
-- In case the training losses are NaN, please install the following cuda libraries:
-```
-conda install -c anaconda cudnn=8.1 cudatoolkit=11.2
-```
-### Docker
-- Use dockerfile provided to build reproducible environment with IMC_Denoise.  
-```
-$ git clone https://github.com/PENGLU-WashU/IMC_Denoise.git
-$ cd IMC_Denoise
-$ docker build -t imc_denoise:1.0 . --platform linux/amd64
-```
-- On LSF cluster to run scripts or jupyter notebooks, respectively:
-```
-$ LSF_DOCKER_PORTS="8888:8888" bsub -Is -R 'select[gpuhost,port8888=1]' -gpu "num=1:gmodel=TeslaV100_SXM2_32GB" -a 'docker(imc_denoise:1.0)' /bin/bash
-$ cd /IMC_Denoise
 
-$ LSF_DOCKER_PORTS="8888:8888" PATH="/opt/conda/bin:$PATH" bsub -Is -R 'select[gpuhost,port8888=1]' -gpu "num=1:gmodel=TeslaV100_SXM2_32GB" -a 'docker(imc_denoise:latest)' jupyter-notebook --ip=0.0.0.0 --NotebookApp.allow_origin=*
+Create a clean Python 3.10 environment. Conda is shown here only as a
+convenient way to obtain Python; the package itself is installed with pip.
+
+```
+$ conda create -n imc-denoise-py310 python=3.10 pip
+$ conda activate imc-denoise-py310
+$ python -m pip install --upgrade pip
+```
+
+Clone this maintained fork and install it in editable mode. The `examples`
+extra adds pandas, Matplotlib, and JupyterLab without making them mandatory
+dependencies of the core library.
+
+```
+$ git clone https://github.com/couper-lab/IMC_Denoise_Updated.git
+$ cd IMC_Denoise_Updated
+$ python -m pip install -e ".[examples]"
+```
+
+On a supported Linux NVIDIA system, install TensorFlow's CUDA dependency extra
+before installing the fork:
+
+```
+$ python -m pip install "tensorflow[and-cuda]==2.15.1"
+$ python -m pip install -e ".[examples]"
+```
+
+Verify the installation independently of a full denoising run:
+
+```
+$ python -c "import tensorflow as tf; import IMC_Denoise; print(IMC_Denoise.__version__); print(tf.__version__); print(tf.config.list_physical_devices('GPU'))"
+$ python -m pytest
+```
+
+Native Windows GPU execution is not supported by TensorFlow 2.15. Use Linux or
+WSL2 for GPU execution. CPU-only imports and tests can still be run on Windows.
+
+### Encountering NaN loss
+
+Installing older CUDA or cuDNN packages into this environment is not the
+recommended remedy. First confirm that TensorFlow sees the GPU, then check the
+input normalization, learning rate, loss choice, and data for non-finite
+values. Record the TensorFlow version and GPU diagnostic output when reporting
+an issue.
+
+### Docker
+
+The included Dockerfile is a Python 3.10/TensorFlow 2.15.1 development and
+notebook image. It currently copies this repository into the image; it is not
+the future SBT production image, where changing SBT source will be mounted at
+runtime.
+
+```
+$ docker build --platform linux/amd64 -t imc-denoise-updated:1.1.0 .
+$ docker run --rm --gpus all -p 8888:8888 imc-denoise-updated:1.1.0
 ```
 ## Implement IMC_Denoise
 ### Directory structure of raw IMC images
@@ -206,19 +251,23 @@ Now we have added one more hyper-parameter "network_size" (please refer to the h
 ### IMC_Denoise tutorials with Jupyter Notebook
 - To start Jupyter Notebooks and run the examples.
 ```
-$ conda activate IMC_Denoise
+$ conda activate imc-denoise-py310
 $ jupyter notebook --notebook-dir=your_folder_of_notebook_examples
 ```
 - Train and predict the DeepSNiF algorithm separately, in which the generated dataset and trained weights will be saved.
-  - [DeepSNiF: generate data and training](https://github.com/PENGLU-WashU/IMC_Denoise/blob/main/Jupyter_Notebook_examples/IMC_Denoise_Train.ipynb)
-  - [IMC_Denoise: remove hot pixels with DIMR and filter shot noise with the pre-trained model of DeepSNiF](https://github.com/PENGLU-WashU/IMC_Denoise/blob/main/Jupyter_Notebook_examples/IMC_Denoise_Predict.ipynb)
+  - [DeepSNiF: generate data and training](https://github.com/couper-lab/IMC_Denoise_Updated/blob/main/Jupyter_Notebook_examples/IMC_Denoise_Train.ipynb)
+  - [IMC_Denoise: remove hot pixels with DIMR and filter shot noise with the pre-trained model of DeepSNiF](https://github.com/couper-lab/IMC_Denoise_Updated/blob/main/Jupyter_Notebook_examples/IMC_Denoise_Predict.ipynb)
 - Train and predict the DeepSNiF algorithm in the same notebook, in which the generated dataset and trained weights will not be saved.
-  - [IMC_Denoise: remove hot pixels with DIMR and filter shot noise with the onsite training of DeepSNiF](https://github.com/PENGLU-WashU/IMC_Denoise/blob/main/Jupyter_Notebook_examples/IMC_Denoise_Train_and_Predict.ipynb)
+  - [IMC_Denoise: remove hot pixels with DIMR and filter shot noise with the onsite training of DeepSNiF](https://github.com/couper-lab/IMC_Denoise_Updated/blob/main/Jupyter_Notebook_examples/IMC_Denoise_Train_and_Predict.ipynb)
+
+The notebooks retain historical saved outputs from earlier runs. Their code
+cells use the current checkpoint naming; displayed old `.hdf5` log output is
+not regenerated during documentation maintenance.
 
 ### Implement IMC_Denoise with scripts
 - Activate the IMC_Denoise environment.
 ```
-$ conda activate IMC_Denoise
+$ conda activate imc-denoise-py310
 ```
 - Here we take the images with marker CD38 as an example. For our dataset, CD38 is conjucted with 141Pr. In this case, the "channel_name" should be set as its corresponding isotope name "141Pr".
 - Generating training set and train a DeepSNiF model.
@@ -228,11 +277,11 @@ $ conda activate IMC_Denoise
   ```
   - Train a DeepSNiF network. The generated training set will be loaded from a default folder other than choosing a customized folder. The trained weights will be saved in a sub-directory "trained_weights" of the current folder other than setting a customized folder. Hyper-parameters can be adjusted. Note that when implementing prediction, input the same "trained_weights" name. If your GPU has smaller memory so that it cannot afford a large "train_batch_size" such as 128 or 256, please use a smaller one, e.g. 64, 32.
   ```
-  python scripts/Training_DeepSNiF_script.py --train_set_name 'training_set_141Pr.npz' --train_data_directory 'directory_of_your_training_set' --weights_name 'weights_141Pr-CD38.hdf5' --train_epoches '200' --train_batch_size '128' --val_set_percent '0.15' --lambda_HF '3e-6' --train_initial_lr '1e-3' --truncated_max_rate '0.99999' --network_size 'small'
+  python scripts/Training_DeepSNiF_script.py --train_set_name 'training_set_141Pr.npz' --train_data_directory 'directory_of_your_training_set' --weights_name 'weights_141Pr-CD38.weights.h5' --train_epoches '200' --train_batch_size '128' --val_set_percent '0.15' --lambda_HF '3e-6' --train_initial_lr '1e-3' --truncated_max_rate '0.99999' --network_size 'small'
   ```
   - Generate training set for a specific marker channel and then train a DeepSNiF network. In this process, the generated training set will not be saved in a directory.
   ```
-  python scripts/Generate_data_and_training_DeepSNiF_script.py --channel_name '141Pr' --weights_name 'weights_141Pr-CD38.hdf5' --Raw_directory 'Your_raw_img_directory' --train_epoches '200' --train_batch_size '128' --val_set_percent '0.15' --n_neighbours '4' --n_iter '3' --slide_window_size '3' --ratio_thresh '0.8' --lambda_HF '3e-6' --train_initial_lr '1e-3' --truncated_max_rate '0.99999' --network_size 'small'
+  python scripts/Generate_data_and_training_DeepSNiF_script.py --channel_name '141Pr' --weights_name 'weights_141Pr-CD38.weights.h5' --Raw_directory 'Your_raw_img_directory' --train_epoches '200' --train_batch_size '128' --val_set_percent '0.15' --n_neighbours '4' --n_iter '3' --slide_window_size '3' --ratio_thresh '0.8' --lambda_HF '3e-6' --train_initial_lr '1e-3' --truncated_max_rate '0.99999' --network_size 'small'
   ```   
 - Combine multiple generated training sets from different channels into a single training set.
   ```
@@ -249,19 +298,34 @@ $ conda activate IMC_Denoise
   ```
   - Implement IMC_Denoise including DIMR and DeepSNiF for a single IMC image if the image is contaminated by hot pixels and suffers from low SNR. The trained weights will be loaded from the default directory other than choosing a customized folder. 
   ```
-  python scripts/Predict_IMC_Denoise_script.py --Raw_img_name 'your_raw_img_name(.tiff)' --Denoised_img_name 'your_denoised_img_name(.tiff)' --weights_name 'weights_141Pr-CD38.hdf5' --weights_save_directory 'your_directory_to_save_trained_weights' --n_neighbours '4' --n_iter '3' --slide_window_size '3'  --network_size 'small'
+  python scripts/Predict_IMC_Denoise_script.py --Raw_img_name 'your_raw_img_name(.tiff)' --Denoised_img_name 'your_denoised_img_name(.tiff)' --weights_name 'weights_141Pr-CD38.weights.h5' --weights_save_directory 'your_directory_to_save_trained_weights' --n_neighbours '4' --n_iter '3' --slide_window_size '3'  --network_size 'small'
   ```
   - Implement IMC_Denoise including DIMR and DeepSNiF for multiple IMC imagse if the images are contaminated by hot pixels and suffers from low SNR. The trained weights will be loaded from the default directory other than choosing a customized folder. 
   ```
-  python scripts/Predict_IMC_Denoise_batch.py --channel_name '141Pr' --load_directory 'raw_image_folders (please refer to Section: Directory structure of IMC_Denoise)' --save_directory 'IMC_Denoise_processed_image_folders' --weights_name 'weights_141Pr-CD38.hdf5' --weights_save_directory 'your_directory_to_save_trained_weights' --n_neighbours '4' --n_iter '3' --slide_window_size '3' --network_size 'small'
+  python scripts/Predict_IMC_Denoise_batch.py --channel_name '141Pr' --load_directory 'raw_image_folders (please refer to Section: Directory structure of IMC_Denoise)' --save_directory 'IMC_Denoise_processed_image_folders' --weights_name 'weights_141Pr-CD38.weights.h5' --weights_save_directory 'your_directory_to_save_trained_weights' --n_neighbours '4' --n_iter '3' --slide_window_size '3' --network_size 'small'
   ```
 - More specific parameters can also be added and adjusted. Please refer to the scripts files.
+
+## Licence and redistribution
+
+This fork retains the `LICENSE` supplied by the upstream project. That licence
+is research-only, non-commercial, non-clinical, and non-transferable, and it
+restricts redistribution. Nothing in this compatibility update changes or
+relicenses the scientific software.
+
+In particular, do not publish a public container image containing this package
+until the relevant rights holder has confirmed that redistribution in that
+form is permitted. Internal testing and the technical migration can proceed
+while that question is resolved.
 
 ## Contact
 
 Peng Lu, PhD - [@penglu10](https://twitter.com/penglu10) - penglu@wustl.edu
 <br/>Project Link: [https://github.com/PENGLU-WashU/IMC_Denoise](https://github.com/PENGLU-WashU/IMC_Denoise)
 <br/>Lab Website: [Thorek Lab WashU](https://sites.wustl.edu/thoreklab/)
+
+Compatibility-fork issues and changes should be reported at
+[couper-lab/IMC_Denoise_Updated](https://github.com/couper-lab/IMC_Denoise_Updated).
 
 ## Acknowledgement
 

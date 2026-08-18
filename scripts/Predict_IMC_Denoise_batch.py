@@ -7,14 +7,12 @@ import os
 
 import argparse
 from os import listdir
-from os.path import isfile, join, abspath, exists
+from os.path import isfile, join, exists
 from glob import glob
 import tifffile as tp
-from keras import optimizers
-from keras.models import Model
-from keras.layers import Input
-from IMC_Denoise.IMC_Denoise_main.DeepSNiF_model import DeepSNiF_net, DeepSNiF_net_small
-from IMC_Denoise.IMC_Denoise_main.loss_functions import create_I_divergence, create_mse
+import tensorflow as tf
+
+from IMC_Denoise.IMC_Denoise_main.DeepSNiF import DeepSNiF
 from IMC_Denoise.IMC_Denoise_main.DIMR import DIMR
 from IMC_Denoise.Anscombe_transform.Anscombe_transform_functions import Anscombe_forward, Anscombe_inverse_exact_unbiased
 
@@ -33,7 +31,7 @@ parser.add_argument("--channel_name", help = "the denoised channel name", type =
 parser.add_argument("--load_directory", help = "the folder of the raw IMC images", type = str)
 parser.add_argument("--save_directory", help = "the folder to save the denoised IMC images", type = str)
 parser.add_argument("--loss_func", help = "the folder to save the denoised IMC images", type = str, default = "I_divergence")
-parser.add_argument("--weights_name", help = "trained network weights. hdf5 format", type = str)
+parser.add_argument("--weights_name", help = "trained network weights (.weights.h5, legacy .hdf5/.h5 accepted)", type = str)
 parser.add_argument("--weights_save_directory", help = "directory of trained network weights", type = str, default = None)
 parser.add_argument("--batch_size", help = "batch size in prediction", type = int, default = 1)
 parser.add_argument("--DIMR", help = "using DIMR?", default = True, type = str2bool)
@@ -47,13 +45,7 @@ print(args)
 
 if not args.GPU:
     os.environ['CUDA_VISIBLE_DEVICES'] = '-1'
-
-if args.network_size == 'normal':
-    network_used = DeepSNiF_net
-elif args.network_size == 'small':
-    network_used = DeepSNiF_net_small
-else:
-    raise Exception('The network_size should be either normal or small!')
+    tf.config.set_visible_devices([], 'GPU')
     
 
 # define a class to save image information
@@ -96,20 +88,16 @@ Max_col_num = int((Max_col_num//16+1)*16)
 
 print('Loading model...')
 weights_dir = args.weights_save_directory
-if weights_dir is None:
-    weights_dir = abspath('trained_weights')
-trained_weights = join(weights_dir, args.weights_name)
-print('The file containing the trained weights is {}.'.format(trained_weights))
-
-myrange = np.load(join(weights_dir, args.weights_name.replace('.hdf5', '_range_val.npz'))) 
-myrange = myrange['range_val']
-print('The range is %f.' % myrange)
-
-input_ = Input (shape = (None, None, 1))
-act_ = network_used(input_, 'Pred_', loss_func = args.loss_func)
-model = Model (inputs= input_, outputs=act_)
-model.compile(optimizer = optimizers.Adam(lr=1e-3), loss = create_I_divergence(lambda_HF = 0))
-model.load_weights(trained_weights)
+deepsnif = DeepSNiF(
+    loss_func=args.loss_func,
+    weights_name=args.weights_name,
+    weights_dir=weights_dir,
+    is_load_weights=True,
+    network_size=args.network_size,
+)
+model = deepsnif.trained_model
+myrange = deepsnif.range_val
+print('The normalization range is %f.' % myrange)
 print('Model loaded!')
 
 Img_num = len(Image_collect)
@@ -154,7 +142,7 @@ for ii in range(Img_num):
     sub_save_directory = join(args.save_directory, Sub_img_folder[len(args.load_directory)+1:])
     if not exists(sub_save_directory):
         os.makedirs(sub_save_directory)
-    tp.imsave(join(sub_save_directory, Img_name), Img_denoised.astype('float32'))
+    tp.imwrite(join(sub_save_directory, Img_name), Img_denoised.astype('float32'))
 
     print(sub_save_directory + Img_name + ' saved!')
  

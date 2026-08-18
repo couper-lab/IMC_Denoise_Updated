@@ -46,7 +46,7 @@ class DeepSNiF_DataGenerator():
 
         For run_type = "multi_channel_tiff" the structure should be:
 
-            |--- Raw_image_directory (....\img if using steinbock)
+            |--- Raw_image_directory (.../img if using steinbock)
             |---|---MCD1_ROI_1.tiff
             |---|---MCD2_ROI_2.tiff
                         ...
