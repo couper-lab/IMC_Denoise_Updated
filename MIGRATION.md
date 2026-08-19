@@ -14,8 +14,8 @@ change the denoising algorithms or their defaults.
 | Generation | Python | TensorFlow/Keras | Purpose |
 | --- | --- | --- | --- |
 | Original upstream environment | 3.6 | TensorFlow 2.2, Keras 2.3 | Published reference implementation |
-| Initial compatibility fork | 3.8 | TensorFlow/Keras 2.6 | Replace older standalone-Keras APIs and preserve SBT use |
-| Current compatibility target | 3.10-3.11 | TensorFlow 2.15.1 and `tensorflow.keras` | Share a maintainable TensorFlow imaging runtime with SBT/HyPERSTAC |
+| Initial compatibility fork | 3.8 | TensorFlow/Keras 2.6 | Replace older standalone-Keras APIs |
+| Current compatibility target | 3.10-3.11 | TensorFlow 2.15.1 and `tensorflow.keras` | Share a maintainable TensorFlow imaging runtime with other workflows |
 
 Upstream now also contains standalone Keras 3 compatibility work. This fork
 does not claim to supersede that work. It deliberately uses `tensorflow.keras`
@@ -67,42 +67,3 @@ The package metadata records the compatibility range used for development:
 - NumPy 1.x
 - SciPy 1.10-1.11
 - scikit-learn 1.2-1.4
-
-The final SBT environment will pin exact resolved versions separately. Keeping
-the environment lock outside this library allows the same package source to be
-mounted into a future container without baking changing SBT source into the
-image.
-
-## Validation status
-
-The migration is complete only after all of the following pass:
-
-1. Local static and CPU tests.
-2. Installation into a clean Python 3.10/TensorFlow 2.15.1 environment.
-3. TensorFlow GPU discovery and a small GPU calculation on CSF3.
-4. A representative DeepSNiF train/save/load/predict round trip.
-5. Comparison of representative denoised outputs with the TensorFlow 2.6
-   environment, with documented numerical tolerance.
-6. HyPERSTAC import and representative smoke tests in the proposed joint
-   TensorFlow imaging environment.
-
-Until those checks pass, the existing SBT denoising runtime should not be
-retired.
-
-## Licence constraint on image publication
-
-This repository retains the upstream `LICENSE`. It grants a limited
-research-only, non-commercial, non-clinical, non-transferable licence and
-restricts redistribution. The compatibility work does not alter those terms.
-
-A public OCI image containing an installed copy of IMC_Denoise would itself be
-a form of redistribution. Public image publication must therefore wait for
-permission or licence clarification from the relevant rights holder. This does
-not prevent development and internal HPC parity testing in the meantime.
-
-## Documentation authority
-
-`README.md` and this file describe the current compatibility target. The
-existing `IMC_Denoise_New.docx` records the earlier Python 3.8/TensorFlow 2.6
-migration and is retained as historical background; it is not the current
-installation guide.
